@@ -1,101 +1,119 @@
-# Rosenlilly Backend API
+# Rosenlilly Backend
 
-Backend service for the Rosenlilly flower storefront application.
+Express/MongoDB backend for the Rosenlilly flower storefront.
 
-## Tech Stack
+> **Status:** Database foundation and health endpoint are present. Authentication/user routes are partial work and currently contain inconsistencies. Do not use them in production until the blockers in `../PROJECT_CONTEXT.md` are fixed and tests pass.
 
-- **Node.js** with ES Modules (`type: module`)
-- **Express.js** 4.x
-- **MongoDB** + **Mongoose** for database
-- **Cors** for cross-origin resource sharing
-- **Helmet** for secure HTTP headers
-- **Morgan** for HTTP request logging
-- **Dotenv** for environment variable management
+## Stack
 
-## Prerequisites
+- Node.js (ES modules)
+- Express 4
+- MongoDB + Mongoose
+- dotenv, cors, helmet, morgan
+- bcryptjs, jsonwebtoken, cookie-parser (installed; integration is unfinished)
 
-- **Node.js** 18+
-- **MongoDB** 6+ running on `127.0.0.1:27017` (or configure `MONGODB_URI`)
+## Requirements
 
-## Directory Structure
+- Node.js compatible with the project dependencies.
+- npm.
+- MongoDB local or remote instance.
+
+## Structure
 
 ```text
 server/
-├── .env                  # Local environment configuration (gitignored)
-├── .env.example          # Template environment configuration
-├── package.json          # Server dependencies and scripts
-├── README.md             # Documentation
+├── .env.example
+├── package.json
 └── src/
-    ├── app.js            # Express application instance & middleware pipeline
-    ├── server.js         # HTTP server entry point, MongoDB connection & graceful shutdown
+    ├── app.js
+    ├── server.js
     ├── config/
-    │   ├── env.js        # Centralized environment variable loader
-    │   └── database.js   # MongoDB/Mongoose connection & status
+    │   ├── env.js
+    │   └── database.js
+    ├── controllers/
+    │   └── user.controller.js
     ├── middlewares/
-    │   ├── errorHandler.js   # Centralized error handler
-    │   └── notFoundHandler.js # 404 Route Not Found handler
+    │   ├── auth.middleware.js
+    │   ├── errorHandler.js
+    │   ├── multer.middleware.js
+    │   └── notFoundHandler.js
     ├── models/
-    │   ├── User.js       # User schema (auth deferred to Phase 3)
-    │   ├── Category.js   # Product category schema
-    │   ├── Product.js    # Product schema
-    │   ├── Cart.js       # Shopping cart schema
-    │   ├── Wishlist.js   # Wishlist schema
-    │   └── Order.js      # Order schema
+    │   ├── User.model.js
+    │   ├── Category.model.js
+    │   ├── Product.model.js
+    │   ├── Cart.model.js
+    │   ├── Wishlist.model.js
+    │   └── Order.model.js
     ├── routes/
-    │   ├── index.js      # API router root
-    │   └── health.routes.js # /api/health endpoint
-    └── seeds/
-        ├── seed.js           # Main seed runner script
-        ├── products.seed.js  # Product seed data (8 products)
-        └── categories.seed.js # Category seed data (6 categories)
+    │   ├── index.js
+    │   ├── health.routes.js
+    │   └── user.route.js
+    ├── seeds/
+    │   ├── seed.js
+    │   ├── categories.seed.js
+    │   └── products.seed.js
+    └── utils/
+        ├── ApiError.js
+        ├── ApiResponse.js
+        ├── asyncHandler.js
+        └── cloudinary.js
 ```
 
-## Getting Started
+## Install
 
-### 1. Install Dependencies
+From the repository root:
+
 ```bash
+cd server
 npm install
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env` if not already present:
-```bash
-cp .env.example .env
+## Environment
+
+Create `.env` from the template:
+
+```powershell
+Copy-Item .env.example .env
 ```
 
-Environment variables:
+Set a unique, high-entropy `JWT_SECRET` in the local `.env`. Generate it locally. Never commit `.env`, publish its contents, or use the example placeholder as a real secret.
 
-| Variable | Description | Default |
+| Variable | Purpose | Default / requirement |
 | --- | --- | --- |
 | `PORT` | Server port | `5000` |
-| `NODE_ENV` | Environment mode | `development` |
-| `CLIENT_URL` | Frontend URL for CORS | `http://localhost:5173` |
-| `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/rosenlilly` |
+| `NODE_ENV` | Runtime mode | `development` |
+| `CLIENT_URL` | CORS frontend origin | `http://localhost:5173` |
+| `MONGODB_URI` | MongoDB connection | `mongodb://127.0.0.1:27017/rosenlilly` |
+| `JWT_SECRET` | JWT signing secret | Required |
+| `JWT_EXPIRES_IN` | JWT expiry | `7d` |
 
-### 3. Seed the Database
-```bash
-npm run seed
-```
-Seeds 6 categories and 8 products. This command is idempotent — running it multiple times will not create duplicates.
+## Run
 
-### 4. Start Development Server
 ```bash
 npm run dev
 ```
 
-### 5. Start Production Server
+Production start command:
+
 ```bash
 npm start
 ```
 
-## API Endpoints
+Seed the database:
 
-| Method | Endpoint | Description | Expected Status |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Service health + database status | `200 OK` |
-| `ALL` | `/api/*` (unmatched) | Route not found | `404 Not Found` |
+```bash
+npm run seed
+```
 
-### Health Endpoint Response
+The seed runner is intended to seed 6 categories and 8 products idempotently.
+
+## Current Endpoint
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/health` | API and MongoDB connection status |
+
+Example response when connected:
 
 ```json
 {
@@ -107,3 +125,24 @@ npm start
   }
 }
 ```
+
+## Authentication Routes
+
+`user.route.js` contains draft routes for registration, login, logout, refresh token, password change, current user, and account update. These routes are not documented as supported endpoints yet because current imports, schema field names, token configuration, middleware wiring, and response utility need to be reconciled and tested first.
+
+## Verification Checklist
+
+1. Confirm MongoDB is running and `.env` is configured.
+2. Run `npm run dev`.
+3. Request `GET http://localhost:5000/api/health`.
+4. Run `npm run seed` against the intended database.
+5. Before using auth routes, resolve the blockers listed in the root `PROJECT_CONTEXT.md`.
+6. Add automated API tests before marking authentication complete.
+
+## Security Notes
+
+- Never commit `.env` or real secrets.
+- Never store plaintext passwords.
+- Never trust client-submitted role, user ID, stock, price, or order totals.
+- Use server-side validation and authorization for protected operations.
+- Configure CORS and cookie settings for the actual frontend/backend origins.

@@ -1,111 +1,192 @@
 # Rosenlilly — Project Context
 
-## Purpose and current scope
+This file is the technical source of truth for the repository. Update it when architecture, persistence, API behavior, or project decisions change.
 
-Rosenlilly is a flower storefront application. It lets visitors browse a small flower catalogue, search and sort products, create a local account, manage a cart and wishlist, place a mock order, and view locally stored orders.
+## 1. Current Project Status
 
-The project has a React frontend and an Express backend with a MongoDB database layer. The frontend currently uses localStorage for state; the backend provides the database foundation for future API-driven state management. Authentication, payment, and production inventory are not yet implemented.
+Rosenlilly is a flower storefront project with two parts:
 
-## Technology
+1. A React/Vite frontend that currently behaves as a client-side prototype.
+2. An Express/MongoDB backend containing database infrastructure and partially developed user-authentication code.
 
-- React 19 with Vite 8 (Frontend)
-- React Router DOM for navigation
-- Tailwind CSS 4 for styling
-- `react-hot-toast` for notifications
-- JavaScript/JSX (no TypeScript)
-- ESLint for static checks
-- Node.js + Express 4 with ES Modules (Backend in `server/`)
-- MongoDB + Mongoose (Database layer)
-- Cors, Helmet, Morgan, Dotenv (Backend middlewares)
+**Verified from the repository source at the time this document was prepared:**
+- Frontend source, routes, static catalogue, local storage helpers, and GitHub Pages workflow are present.
+- Backend Express app, MongoDB connection, Mongoose models, seed scripts, health route, and centralized error/404 handlers are present.
+- Authentication-related dependencies and files are present, but the implementation is inconsistent and must not be considered operational until repaired and tested.
+- The frontend is not yet integrated with backend APIs.
+- Real payment processing and production inventory management are not implemented.
 
-## Runtime architecture
-
-`src/main.jsx` creates the React root, wraps the app in `BrowserRouter` using Vite's `BASE_URL` as its basename, and imports global styles. `src/App.jsx` renders `AppRoutes` and the toaster. This keeps client-side routing aligned with the `/rosenlilly` deployment base.
-
-`src/routes/AppRoutes.jsx` defines public and protected page routes. `src/layouts/MainLayout.jsx` provides the offer bar, navbar, page outlet, and footer shared by the routed pages.
-
-Pages are composed from reusable presentation components in `src/components`. Product catalogue data is hard-coded in `src/data/products.js`; it currently contains eight products with remote Unsplash image URLs.
-
-## State and persistence
-
-The application currently uses browser `localStorage` rather than Redux or an API:
-
-| Key | Purpose |
-| --- | --- |
-| `users` | Registered local accounts, including passwords (prototype only). |
-| `currentUser` | Current signed-in user. |
-| `cart_<userId>` | Signed-in user's cart. |
-| `wishlist_<userId>` | Signed-in user's wishlist. |
-| `orders` | All locally placed orders; pages filter by `userId`. |
-
-Custom browser events (`authChange`, `cartChange`, `wishlistChange`, `ordersChange`, and `userChange`) keep some components in sync.
-
-`src/utils/storage.js` contains shared helpers for current-user cart/wishlist access. Product details now uses these helpers; other pages still contain duplicated browser-storage logic that should be consolidated later.
-
-## Directory guide
-
-```text
-src/                Frontend React source
-  components/       Reusable navbar, home, product, common, and auth UI
-  data/             Static catalogue data
-  layouts/          Shared layout
-  pages/            Route-level storefront and account pages
-  routes/           Route definitions and guards
-  utils/            Browser-storage helpers
-server/             Backend Express API + MongoDB database layer
-  src/
-    config/         Environment and database configuration
-    middlewares/    Error & 404 handling middlewares
-    models/         Mongoose schemas (User, Category, Product, Cart, Wishlist, Order)
-    routes/         API routing (including /api/health)
-    seeds/          Database seed data and runner script
-    app.js          Express application configuration
-    server.js       Server startup, MongoDB connection & graceful shutdown
-```
-
-## Current routes
-
-| Path | Page | Access |
-| --- | --- | --- |
-| `/` | Home | Public |
-| `/flowers` | Product catalogue | Public |
-| `/categories` | Category landing page | Public |
-| `/search?q=<query>` | Search results | Public |
-| `/product/:id` | Product details | Public |
-| `/login`, `/register`, `/forgot-password` | Local account flows | Public |
-| `/cart`, `/wishlist` | Shopper state | Public, but actions require login |
-| `/profile`, `/orders`, `/orders/:orderId`, `/checkout`, `/order-success` | Account/order flows | Protected |
-
-Catalogue browsing supports `category` (`/flowers?category=<slug>`), `occasion` (`/flowers?occasion=<birthday|anniversary>`), and `offer` (`/flowers?offer=true`). Filters are intentionally combinable (e.g., selecting a category maintains any active occasion and offer filters, and vice versa). Selecting "All" or toggling off a filter clears only that specific parameter, while the empty-state action resets all filters. Static product data in `src/data/products.js` classifies items with `occasions` (`["birthday"]`, `["anniversary"]`) and a single canonical boolean `offer` field determined by a defensible discount rule (`(oldPrice - price) / oldPrice >= 0.22`).
-
-## Known technical constraints
-
-- Authentication and passwords are not secure because they run entirely in the browser. Never treat the current implementation as production-ready authentication.
-- Product data, pricing, delivery promises, reviews, and stock are static mock data.
-- Both `npm run build` and `npm run lint` pass cleanly with zero errors.
-- Unused/placeholder files exist: `Button.jsx`, `Loader.jsx`, `Modal.jsx` (empty stubs), `ProductGrid.jsx`, `ProductImage.jsx`, `ProductInfo.jsx`, `Footer.jsx`, and unwired `PublicRoute.jsx`.
-
-## Development commands
+## 2. Technology
 
 ### Frontend
+- React 19
+- Vite 8
+- JavaScript / JSX
+- React Router DOM
+- Tailwind CSS 4
+- react-hot-toast
+- ESLint
+
+### Backend
+- Node.js with ES modules
+- Express 4
+- MongoDB + Mongoose
+- dotenv, cors, helmet, morgan
+- bcryptjs, jsonwebtoken, cookie-parser (dependencies are present; their integration needs verification)
+
+## 3. Frontend Architecture
+
+- `src/main.jsx` mounts the React application and configures `BrowserRouter` using Vite's base URL.
+- `src/App.jsx` renders the route tree and toast provider.
+- `src/routes/` contains route declarations and route guards.
+- `src/layouts/MainLayout.jsx` provides the shared storefront shell.
+- `src/pages/` contains catalogue, product, cart, checkout, authentication, profile, and order screens.
+- `src/components/` contains reusable navigation, home, product, common, and authentication UI.
+- `src/data/products.js` is the current static catalogue source.
+- `src/utils/storage.js` contains shared browser-storage helpers and custom event dispatching.
+
+### Frontend persistence
+
+The current prototype stores shopper data in browser `localStorage`, including:
+- `users`
+- `currentUser`
+- `cart_<userId>`
+- `wishlist_<userId>`
+- `orders`
+
+Custom events include `authChange`, `userChange`, `cartChange`, `wishlistChange`, and `ordersChange`.
+
+This is prototype persistence only. Browser storage is not a secure identity or transaction store. In particular, locally stored passwords must not be treated as secure credentials.
+
+### Customer-facing routes
+
+The route documentation/source currently describes these page paths:
+
+| Path | Purpose |
+| --- | --- |
+| `/` | Home |
+| `/flowers` | Product catalogue |
+| `/categories` | Category landing page |
+| `/search?q=<query>` | Search results |
+| `/product/:id` | Product details |
+| `/login`, `/register`, `/forgot-password` | Local prototype account flows |
+| `/cart`, `/wishlist` | Cart and wishlist |
+| `/profile`, `/orders`, `/orders/:orderId` | Account and order pages |
+| `/checkout`, `/order-success` | Mock checkout and confirmation |
+
+Catalogue query parameters include `category`, `occasion`, and `offer`.
+
+## 4. Backend Architecture
+
+Backend entry points:
+- `server/src/server.js` — connects to MongoDB, starts the HTTP server, and handles graceful shutdown.
+- `server/src/app.js` — configures Express middleware and mounts API routers.
+- `server/src/config/env.js` — loads environment variables and exports configuration.
+- `server/src/config/database.js` — connects Mongoose and exposes database connection status.
+
+### Middleware and utilities
+- `middlewares/notFoundHandler.js`
+- `middlewares/errorHandler.js`
+- `middlewares/auth.middleware.js` (authentication implementation requires repair)
+- `utils/ApiError.js`
+- `utils/ApiResponse.js` (inspect and repair before relying on it)
+- `utils/asyncHandler.js`
+- `utils/cloudinary.js`
+- `middlewares/multer.middleware.js`
+
+### Models
+
+| Model file | Purpose |
+| --- | --- |
+| `User.model.js` | User identity and password/auth-related fields |
+| `Category.model.js` | Product category |
+| `Product.model.js` | Product catalogue, price, images, stock, flags and tags |
+| `Cart.model.js` | One cart per user with product quantities |
+| `Wishlist.model.js` | One wishlist per user |
+| `Order.model.js` | Order items, customer, delivery, pricing, payment and status |
+
+### Seed data
+- `server/src/seeds/categories.seed.js`
+- `server/src/seeds/products.seed.js`
+- `server/src/seeds/seed.js`
+
+The repository documentation states that the seed runner creates 6 categories and 8 products and is intended to be idempotent. Re-run only against the intended database.
+
+### Current API
+- `GET /api/health` is mounted through the API router.
+- User/auth routes are present as partial work, but are not a stable supported API yet.
+
+## 5. Authentication Work — Current Known Inconsistencies
+
+The following issues were visible in the repository files reviewed for this update. They are implementation blockers, not merely documentation gaps:
+
+1. `User.model.js` defines `name`, while the user controller creates/updates `fullname` and uses token properties such as `username`/`fullname`.
+2. The controller imports `asyncHandler`, `ApiError`, `User`, and `ApiResponse` with inconsistent paths/extensions and imports `Mongoose` unnecessarily.
+3. The controller references refresh-token methods/secrets and password methods that do not consistently match the environment configuration or model.
+4. The environment configuration exposes `JWT_SECRET` and `JWT_EXPIRES_IN`, while current auth code references `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`, and related expiry variables.
+5. The auth middleware reads a misspelled cookie name (`acessToken`) and uses a different token secret from `config`.
+6. `user.route.js` references `verifyJWT` without importing it.
+7. `app.js` mounts the user router at `api/v1/users` without a leading slash.
+8. `ApiResponse.js` currently contains authentication middleware code instead of a clearly defined API response class.
+9. The controller returns access/refresh tokens in the JSON response as well as setting cookies; the intended security contract needs to be decided and implemented consistently.
+10. Cookie options and logout clearing options must match. Production `secure` and `sameSite` behavior must be configured for the actual deployment topology.
+
+Do not mark authentication complete until the model, controller, middleware, route wiring, environment variables, cookie behavior, and API tests all agree.
+
+## 6. Environment Configuration
+
+Current backend variables:
+
+| Name | Purpose |
+| --- | --- |
+| `PORT` | HTTP port |
+| `NODE_ENV` | Environment mode |
+| `CLIENT_URL` | Allowed frontend origin |
+| `MONGODB_URI` | MongoDB connection |
+| `JWT_SECRET` | JWT signing secret; required by current env loader |
+| `JWT_EXPIRES_IN` | JWT expiry duration |
+
+`server/.env.example` must contain placeholders only. The actual `.env` must remain untracked. Never paste production secrets into documentation, issues, commits, or chat.
+
+## 7. Deployment
+
+- `.github/workflows/deploy.yml` builds and deploys the frontend to GitHub Pages.
+- The workflow uses Node.js 22 and root `npm ci` / `npm run build`.
+- The workflow does not deploy the backend.
+- The workflow does not provision MongoDB or backend environment secrets.
+- The Vite base path is configured for the GitHub Pages project subpath.
+
+## 8. Development Commands
+
+### Frontend (repository root)
+
 ```bash
+npm install
 npm run dev
-npm run build
 npm run lint
+npm run build
 npm run preview
 ```
 
-### Backend (in server/)
+### Backend (`server/`)
+
 ```bash
+cd server
 npm install
-npm run seed    # Seed categories and products into MongoDB
-npm run dev     # Start development server (requires MongoDB)
-npm start       # Start production server
+npm run seed
+npm run dev
+npm start
 ```
 
-## Change principles
+Backend startup requires a valid `.env`, a strong `JWT_SECRET`, and a reachable MongoDB instance.
 
-- Preserve the existing Tailwind visual language unless a task explicitly changes design.
-- Keep all shopper state storage consistent through shared helpers and user-scoped keys.
-- Prefer completing the core customer journey before adding new features.
-- Update this file when architecture, persistence, routes, or platform decisions change; update `TASKS.md` when task status changes.
+## 9. Project Principles
+
+- Preserve the existing visual design unless a task explicitly requests a design change.
+- Work in small, verifiable phases.
+- Do not connect frontend screens to APIs until the corresponding backend endpoints are stable and tested.
+- Never trust client-provided price, discount, stock, order total, role, or user identity.
+- Derive authenticated user identity from a verified server-side token/session.
+- Never store plaintext passwords.
+- Keep secrets out of Git.
+- Update `TASKS.md` whenever task status changes.
