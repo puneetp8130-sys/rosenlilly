@@ -139,6 +139,20 @@ const orderSchema = new mongoose.Schema(
       default: 'Placed',
       index: true,
     },
+    statusHistory: {
+      type: [
+        {
+          status: {
+            type: String,
+            enum: ['Placed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+            required: true,
+          },
+          note: { type: String, default: '' },
+          updatedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
   },
   {
     timestamps: true,

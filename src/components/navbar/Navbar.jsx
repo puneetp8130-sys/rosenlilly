@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import toast from "react-hot-toast";
 
+import { authApi } from "../../services/api";
 import {
   getCurrentUser,
   getUserCart,
@@ -114,7 +115,8 @@ const Navbar = () => {
   // LOGOUT
   // =====================================================
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await authApi.logout();
     logoutUser();
 
     setCurrentUser(null);

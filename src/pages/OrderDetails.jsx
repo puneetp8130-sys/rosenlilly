@@ -1,5 +1,7 @@
 
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ordersApi } from "../services/api";
 import { getCurrentUser, getOrders } from "../utils/storage";
 
 const OrderDetails = () => {
@@ -7,12 +9,39 @@ const OrderDetails = () => {
   const navigate = useNavigate();
 
   const currentUser = getCurrentUser();
+  const [order, setOrder] = useState(() => {
+    const orders = getOrders();
+    return (
+      orders.find(
+        (item) =>
+          (String(item.id) === String(orderId) ||
+            String(item.orderId) === String(orderId)) &&
+          String(item.userId) === String(currentUser?.id)
+      ) || null
+    );
+  });
+  const [loading, setLoading] = useState(!order);
 
-  // ==================================================
-  // LOAD ALL ORDERS
-  // ==================================================
-
-  const orders = getOrders();
+  useEffect(() => {
+    if (!currentUser?.id || !orderId) return;
+    let active = true;
+    ordersApi
+      .getById(orderId)
+      .then((fetched) => {
+        if (active && fetched) {
+          setOrder(fetched);
+        }
+      })
+      .catch(() => {
+        // Keep cached order if any
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [orderId, currentUser?.id]);
 
   // ==================================================
   // LOGIN REQUIRED
@@ -67,19 +96,13 @@ const OrderDetails = () => {
   }
 
 
-  // ==================================================
-  // FIND CURRENT USER ORDER
-  // ==================================================
-
-  const order = orders.find(
-    (item) =>
-      (
-        String(item.id) === String(orderId) ||
-        String(item.orderId) === String(orderId)
-      ) &&
-      String(item.userId) ===
-      String(currentUser.id)
-  );
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FCFAFF] flex items-center justify-center px-4">
+        <p className="text-[#756B82]">Loading order details...</p>
+      </div>
+    );
+  }
 
   // ==================================================
   // ORDER NOT FOUND

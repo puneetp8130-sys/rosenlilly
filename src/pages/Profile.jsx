@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { authApi } from "../services/api";
 import {
   getCurrentUser,
   setCurrentUser,
@@ -54,7 +55,7 @@ const Profile = () => {
   // SAVE PROFILE
   // ==========================================
 
-  const saveProfile = () => {
+  const saveProfile = async () => {
     if (!formData.name.trim()) {
       toast.error("Name is required");
       return;
@@ -65,29 +66,30 @@ const Profile = () => {
       return;
     }
 
-    const updatedUser = {
-      ...user,
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      phone: formData.phone.trim(),
-    };
+    try {
+      const updatedUser = await authApi.updateAccount({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+      });
 
-    setCurrentUser(updatedUser);
+      setCurrentUser(updatedUser);
+      setUser(updatedUser);
+      setIsEditing(false);
 
-    setUser(updatedUser);
-    setIsEditing(false);
-
-    toast.success("Profile updated successfully");
+      toast.success("Profile updated successfully");
+    } catch (error) {
+      toast.error(error?.message || "Failed to update profile");
+    }
   };
 
   // ==========================================
   // LOGOUT
   // ==========================================
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await authApi.logout();
     logoutUser();
-
-    //toast.success("Logged out successfully");
 
     navigate("/login", {
       replace: true,

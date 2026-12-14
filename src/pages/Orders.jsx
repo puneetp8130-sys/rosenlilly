@@ -8,7 +8,8 @@ import {
   Link,
   useNavigate,
 } from "react-router-dom";
-import { getCurrentUser, getUserOrders } from "../utils/storage";
+import { ordersApi } from "../services/api";
+import { getCurrentUser, getUserOrders, saveOrders } from "../utils/storage";
 
 // ==================================================
 // ORDERS
@@ -17,20 +18,19 @@ import { getCurrentUser, getUserOrders } from "../utils/storage";
 const Orders = () => {
   const navigate = useNavigate();
 
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState(() => {
+    const user = getCurrentUser();
+    return user?.id ? getUserOrders(user.id) : [];
+  });
+  const [loading, setLoading] = useState(false);
 
   // ==================================================
   // LOAD CURRENT USER ORDERS
   // ==================================================
 
-  const loadOrders = useCallback(() => {
+  const loadOrders = useCallback(async () => {
     try {
       const currentUser = getCurrentUser();
-
-      // ----------------------------------------------
-      // LOGIN CHECK
-      // ----------------------------------------------
 
       if (!currentUser?.id) {
         setOrders([]);
@@ -38,7 +38,13 @@ const Orders = () => {
         return;
       }
 
-      setOrders(getUserOrders(currentUser.id));
+      try {
+        const serverOrders = await ordersApi.list();
+        setOrders(serverOrders);
+        saveOrders(serverOrders);
+      } catch {
+        setOrders(getUserOrders(currentUser.id));
+      }
     } catch (error) {
       console.error(
         "Error loading orders:",
@@ -56,6 +62,22 @@ const Orders = () => {
   // ==================================================
 
   useEffect(() => {
+    let active = true;
+    const currentUser = getCurrentUser();
+    if (currentUser?.id) {
+      ordersApi
+        .list()
+        .then((serverOrders) => {
+          if (active) {
+            setOrders(serverOrders);
+            saveOrders(serverOrders);
+          }
+        })
+        .catch(() => {
+          // Keep cached orders
+        });
+    }
+
     window.addEventListener(
       "ordersChange",
       loadOrders

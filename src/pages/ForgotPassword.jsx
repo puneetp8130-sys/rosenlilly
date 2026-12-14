@@ -1,13 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { getUsers, saveUsers } from "../utils/storage";
 
 const ForgotPassword = () => {
-  const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
-  const [step, setStep] = useState(1);
+  const [step] = useState(1);
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] =
@@ -30,25 +27,9 @@ const ForgotPassword = () => {
       return;
     }
 
-    const users = getUsers();
-
-    const userExists = users.some(
-      (user) =>
-        user.email.toLowerCase() === userEmail
+    toast(
+      "Password reset via email verification is coming soon. Please contact support or sign in with your existing password."
     );
-
-    if (!userExists) {
-      toast.error(
-        "No account found with this email"
-      );
-      return;
-    }
-
-    // Demo purpose:
-    // Normally OTP/email verification happens here.
-    setStep(2);
-
-    toast.success("Account found!");
   };
 
   // =========================================================
@@ -57,49 +38,7 @@ const ForgotPassword = () => {
 
   const handleResetPassword = (e) => {
     e.preventDefault();
-
-    if (!newPassword || !confirmPassword) {
-      toast.error("Please fill all fields");
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      toast.error(
-        "Password must be at least 6 characters"
-      );
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
-    const users = getUsers();
-
-    const updatedUsers = users.map((user) => {
-      if (
-        user.email.toLowerCase() ===
-        email.trim().toLowerCase()
-      ) {
-        return {
-          ...user,
-          password: newPassword,
-        };
-      }
-
-      return user;
-    });
-
-    saveUsers(updatedUsers);
-
-    toast.success(
-      "Password reset successfully! 🎉"
-    );
-
-    setTimeout(() => {
-      navigate("/login");
-    }, 700);
+    toast("Please use Change Password from your Profile once logged in.");
   };
 
   return (

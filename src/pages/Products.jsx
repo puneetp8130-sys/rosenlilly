@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import products from "../data/products";
+import staticProducts from "../data/products";
+import { productsApi } from "../services/api";
 import ProductCard from "../components/product/ProductCard";
 
 const categories = [
@@ -77,6 +78,30 @@ const Products = () => {
     searchParams.get("offer") === "true";
 
   const [sort, setSort] = useState("featured");
+  const [products, setProducts] = useState(staticProducts);
+
+  useEffect(() => {
+    let active = true;
+    productsApi
+      .list({
+        category: selectedCategory !== "all" ? selectedCategory : undefined,
+        occasion: selectedOccasion !== "all" ? selectedOccasion : undefined,
+        offer: selectedOffer ? "true" : undefined,
+        sort: sort !== "featured" ? sort : undefined,
+        limit: 100,
+      })
+      .then((res) => {
+        if (active && Array.isArray(res.products) && res.products.length > 0) {
+          setProducts(res.products);
+        }
+      })
+      .catch(() => {
+        // Fallback to static catalogue when backend is offline
+      });
+    return () => {
+      active = false;
+    };
+  }, [products, selectedCategory, selectedOccasion, selectedOffer, sort]);
 
   const selectCategory = (category) => {
     const nextParams = new URLSearchParams(searchParams);
@@ -194,7 +219,7 @@ const Products = () => {
     }
 
     return result;
-  }, [selectedCategory, selectedOccasion, selectedOffer, sort]);
+  }, [products, selectedCategory, selectedOccasion, selectedOffer, sort]);
 
   return (
     <div className="min-h-screen bg-[#FCFAFF]">

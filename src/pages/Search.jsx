@@ -1,13 +1,34 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
-import products from "../data/products";
+import staticProducts from "../data/products";
+import { productsApi } from "../services/api";
 import ProductCard from "../components/product/ProductCard";
 
 const Search = () => {
   const [searchParams] = useSearchParams();
+  const [products, setProducts] = useState(staticProducts);
 
   const query = searchParams.get("q") || "";
+
+  useEffect(() => {
+    let active = true;
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    productsApi
+      .list({ q: trimmed, limit: 100 })
+      .then((res) => {
+        if (active && Array.isArray(res.products)) {
+          setProducts(res.products);
+        }
+      })
+      .catch(() => {
+        // Fallback to static catalogue
+      });
+    return () => {
+      active = false;
+    };
+  }, [products, query]);
 
   const searchResults = useMemo(() => {
     const searchText = query.trim().toLowerCase();
@@ -32,7 +53,7 @@ const Search = () => {
         description.includes(searchText)
       );
     });
-  }, [query]);
+  }, [products, query]);
 
   return (
     <div className="min-h-screen bg-[#FCFAFF]">

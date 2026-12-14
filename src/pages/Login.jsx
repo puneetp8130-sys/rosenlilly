@@ -5,7 +5,13 @@ import {
   useNavigate,
 } from "react-router-dom";
 import toast from "react-hot-toast";
-import { getUsers, setCurrentUser } from "../utils/storage";
+import { authApi, cartApi, wishlistApi } from "../services/api";
+import {
+  mapServerCartToLocal,
+  saveUserCart,
+  saveUserWishlist,
+  setCurrentUser,
+} from "../utils/storage";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -82,7 +88,7 @@ const Login = () => {
   // LOGIN
   // ==================================================
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (loading) return;
@@ -102,96 +108,27 @@ const Login = () => {
 
       const password = formData.password;
 
-      // ==================================================
-      // GET USERS
-      // ==================================================
+      const { user } = await authApi.login({ email, password });
 
-      const users = getUsers();
+      setCurrentUser(user);
 
-      // Make sure users is an array
-      if (!Array.isArray(users)) {
-        toast.error(
-          "User data is corrupted. Please register again."
-        );
-
-        setLoading(false);
-        return;
+      // Hydrate cart and wishlist from backend
+      try {
+        const [cartData, wishlistProducts] = await Promise.all([
+          cartApi.get(),
+          wishlistApi.get(),
+        ]);
+        saveUserCart(mapServerCartToLocal(cartData));
+        saveUserWishlist(wishlistProducts);
+      } catch {
+        // Non-blocking hydration
       }
-
-      // ==================================================
-      // FIND USER
-      // ==================================================
-
-      const user = users.find(
-        (item) =>
-          item?.email
-            ?.trim()
-            .toLowerCase() === email
-      );
-
-      // ==================================================
-      // USER NOT FOUND
-      // ==================================================
-
-      if (!user) {
-        setErrors({
-          email:
-            "No account found with this email",
-        });
-
-        toast.error(
-          "No account found with this email"
-        );
-
-        setLoading(false);
-        return;
-      }
-
-      // ==================================================
-      // PASSWORD CHECK
-      // ==================================================
-
-      if (user.password !== password) {
-        setErrors({
-          password: "Incorrect password",
-        });
-
-        toast.error("Incorrect password");
-
-        setLoading(false);
-        return;
-      }
-
-      // ==================================================
-      // CREATE CURRENT USER
-      // ==================================================
-
-      const currentUser = {
-        id: user.id || Date.now(),
-        name: user.name || "User",
-        email: user.email,
-        phone: user.phone || "",
-      };
-
-      // ==================================================
-      // SAVE CURRENT USER
-      // ==================================================
-
-      setCurrentUser(currentUser);
-
-      // ==================================================
-      // SUCCESS TOAST
-      // ==================================================
 
       toast.success(
         `Welcome back, ${
-          currentUser.name
+          user.name
         }! 🌸`
       );
-
-      // ==================================================
-      // REDIRECT
-      // ==================================================
 
       const destination =
         location.state?.from || "/";
@@ -207,12 +144,8 @@ const Login = () => {
         "Login error:",
         error
       );
-
+      toast.error(error?.message || "Invalid email or password");
       setLoading(false);
-
-      toast.error(
-        "Something went wrong. Please try again."
-      );
     }
   };
   // ==================================================

@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
+  clearCartAction,
+  removeFromCartAction,
+  updateCartQuantityAction,
+} from "../services/shopActions";
+import {
   getCurrentUser,
   getUserCart,
-  saveUserCart,
-  clearUserCart,
 } from "../utils/storage";
 
 const Cart = () => {
@@ -88,73 +91,49 @@ const Cart = () => {
   // SAVE CART
   // ==========================================
 
-  const saveCart = (updatedCart) => {
-    const user = getCurrentUser();
-
-    if (!user || !user.id) {
-      toast.error("Please login first");
-      navigate("/login");
-      return;
+  const updateQuantity = async (id, change) => {
+    const item = cart.find((i) => i.id === id);
+    if (!item) return;
+    const newQuantity = Number(item.quantity || 1) + change;
+    try {
+      const updatedCart = await updateCartQuantityAction(id, newQuantity);
+      setCart(updatedCart);
+    } catch (error) {
+      toast.error(error?.message || "Could not update cart");
     }
-
-    saveUserCart(updatedCart);
-    setCart(updatedCart);
-  };
-
-  // ==========================================
-  // UPDATE QUANTITY
-  // ==========================================
-
-  const updateQuantity = (id, change) => {
-    const updatedCart = cart
-      .map((item) => {
-        if (item.id !== id) {
-          return item;
-        }
-
-        const newQuantity =
-          Number(item.quantity || 1) + change;
-
-        return {
-          ...item,
-          quantity: newQuantity,
-        };
-      })
-      .filter(
-        (item) =>
-          Number(item.quantity || 0) > 0
-      );
-
-    saveCart(updatedCart);
   };
 
   // ==========================================
   // REMOVE ITEM
   // ==========================================
 
-  const removeItem = (id) => {
-    const updatedCart = cart.filter(
-      (item) => item.id !== id
-    );
-
-    saveCart(updatedCart);
-
-    toast.success("Item removed from cart");
+  const removeItem = async (id) => {
+    try {
+      const updatedCart = await removeFromCartAction(id);
+      setCart(updatedCart);
+      toast.success("Item removed from cart");
+    } catch (error) {
+      toast.error(error?.message || "Could not remove item");
+    }
   };
 
   // ==========================================
   // CLEAR CART
   // ==========================================
 
-  const clearCart = () => {
+  const clearCart = async () => {
     if (!currentUser?.id) {
       setCart([]);
       return;
     }
 
-    clearUserCart();
-    setCart([]);
-    toast.success("Cart cleared");
+    try {
+      await clearCartAction();
+      setCart([]);
+      toast.success("Cart cleared");
+    } catch (error) {
+      toast.error(error?.message || "Could not clear cart");
+    }
   };
 
   // ==========================================

@@ -1,17 +1,35 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import products from "../../data/products";
+import staticProducts from "../../data/products";
+import { productsApi } from "../../services/api";
 import ProductCard from "../product/ProductCard";
 
 const BestSelling = () => {
+  const [products, setProducts] = useState(staticProducts);
+
+  useEffect(() => {
+    let active = true;
+    productsApi
+      .list({ sort: "rating", limit: 8 })
+      .then((res) => {
+        if (active && Array.isArray(res.products) && res.products.length > 0) {
+          setProducts(res.products);
+        }
+      })
+      .catch(() => {
+        // Fallback to static catalogue
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // ==========================================
   // BEST SELLING PRODUCTS
   // ==========================================
 
   const bestSellingProducts = useMemo(() => {
-
     return [...products]
       .sort(
         (a, b) =>
@@ -19,8 +37,7 @@ const BestSelling = () => {
           Number(a.rating || 0)
       )
       .slice(0, 8);
-
-  }, []);
+  }, [products]);
 
   return (
     <section className="py-16 bg-[#FCFAFF]">

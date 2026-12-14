@@ -7,13 +7,17 @@ import {
 } from "react-router-dom";
 import toast from "react-hot-toast";
 
-import products from "../data/products";
+import staticProducts from "../data/products";
+import { productsApi } from "../services/api";
+import {
+  addToCartAction,
+  toggleWishlistAction,
+  updateCartQuantityAction,
+} from "../services/shopActions";
 import {
   getCurrentUser,
   getUserCart,
   getUserWishlist,
-  saveUserCart,
-  saveUserWishlist,
 } from "../utils/storage";
 
 const ProductDetails = () => {
@@ -25,9 +29,26 @@ const ProductDetails = () => {
   // FIND PRODUCT
   // ==========================================
 
-  const product = products.find(
-    (item) => String(item.id) === String(id)
+  const [product, setProduct] = useState(() =>
+    staticProducts.find((item) => String(item.id) === String(id)) || null
   );
+
+  useEffect(() => {
+    let active = true;
+    productsApi
+      .getByIdOrSlug(id)
+      .then((fetched) => {
+        if (active && fetched) {
+          setProduct(fetched);
+        }
+      })
+      .catch(() => {
+        // Fallback to static catalogue
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   // ==========================================
   // STATES
@@ -160,128 +181,54 @@ const ProductDetails = () => {
   // CART
   // ==========================================
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (!product || !requireLogin()) return;
 
-    const cart = getUserCart();
-
-    const existingProduct = cart.find(
-      (item) =>
-        String(item.id) === String(product.id)
-    );
-
-    let updatedCart;
-
-    if (existingProduct) {
-      updatedCart = cart.map((item) =>
-        String(item.id) === String(product.id)
-          ? {
-              ...item,
-              quantity:
-                Number(item.quantity || 0) +
-                quantity,
-            }
-          : item
+    try {
+      const updatedCart = await addToCartAction(product, quantity);
+      const updatedItem = updatedCart.find(
+        (item) => String(item.id) === String(product.id)
       );
-    } else {
-      updatedCart = [
-        ...cart,
-        {
-          ...product,
-          quantity,
-        },
-      ];
+      setCartQuantity(updatedItem ? Number(updatedItem.quantity) : quantity);
+      setQuantity(1);
+      toast.success("Added to cart 🛒");
+    } catch (error) {
+      toast.error(error?.message || "Could not add to cart");
     }
-
-    saveUserCart(updatedCart);
-
-    setCartQuantity((prev) => prev + quantity);
-
-    setQuantity(1);
-
-    toast.success("Added to cart 🛒");
   };
 
   // ==========================================
   // UPDATE CART QUANTITY
   // ==========================================
 
-  const updateCartQuantity = (newQuantity) => {
+  const updateCartQuantity = async (newQuantity) => {
     if (!product || !requireLogin()) return;
 
-    const cart = getUserCart();
-
-    let updatedCart;
-
-    if (newQuantity <= 0) {
-      updatedCart = cart.filter(
-        (item) =>
-          String(item.id) !==
-          String(product.id)
-      );
-
-      setCartQuantity(0);
-
-      toast.success("Removed from cart");
-    } else {
-      updatedCart = cart.map((item) =>
-        String(item.id) === String(product.id)
-          ? {
-              ...item,
-              quantity: newQuantity,
-            }
-          : item
-      );
-
-      setCartQuantity(newQuantity);
+    try {
+      await updateCartQuantityAction(product._id || product.id, newQuantity);
+      setCartQuantity(Math.max(0, newQuantity));
+      if (newQuantity <= 0) {
+        toast.success("Removed from cart");
+      }
+    } catch (error) {
+      toast.error(error?.message || "Could not update quantity");
     }
-
-    saveUserCart(updatedCart);
   };
 
   // ==========================================
   // WISHLIST
   // ==========================================
 
-  const toggleWishlist = () => {
+  const toggleWishlist = async () => {
     if (!product || !requireLogin()) return;
 
-    const wishlist = getUserWishlist();
-
-    const alreadyExists = wishlist.some(
-      (item) =>
-        String(item.id) ===
-        String(product.id)
-    );
-
-    let updatedWishlist;
-
-    if (alreadyExists) {
-      updatedWishlist = wishlist.filter(
-        (item) =>
-          String(item.id) !==
-          String(product.id)
-      );
-
-      setIsWishlisted(false);
-
-      toast.success(
-        "Removed from wishlist"
-      );
-    } else {
-      updatedWishlist = [
-        ...wishlist,
-        product,
-      ];
-
-      setIsWishlisted(true);
-
-      toast.success(
-        "Added to wishlist ❤️"
-      );
+    try {
+      const { added } = await toggleWishlistAction(product);
+      setIsWishlisted(added);
+      toast.success(added ? "Added to wishlist ❤️" : "Removed from wishlist");
+    } catch (error) {
+      toast.error(error?.message || "Could not update wishlist");
     }
-
-    saveUserWishlist(updatedWishlist);
   };
 
   // ==========================================
@@ -352,7 +299,7 @@ const ProductDetails = () => {
   // RELATED PRODUCTS
   // ==========================================
 
-  const relatedProducts = products
+  const relatedProducts = staticProducts
     .filter(
       (item) =>
         item.category === product.category &&

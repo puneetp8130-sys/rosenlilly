@@ -2,6 +2,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { ordersApi } from "../services/api";
 import {
   getCurrentUser,
   getUserCart,
@@ -430,7 +431,7 @@ const validateForm = () => {
 // PLACE ORDER
 // ==================================================
 
-const placeOrder = (e) => {
+const placeOrder = async (e) => {
   e.preventDefault();
 
   if (placingOrder) {
@@ -495,200 +496,38 @@ const placeOrder = (e) => {
   setPlacingOrder(true);
 
   try {
-    // ==================================================
-    // ORDER ID
-    // ==================================================
-
-    const orderId =
-      "RL" +
-      Date.now()
-        .toString()
-        .slice(-8);
-
-    // ==================================================
-    // PAYMENT NAME
-    // ==================================================
-
-    let paymentMethod =
-      "Cash on Delivery";
-
-    if (payment === "card") {
-      paymentMethod =
-        "Credit / Debit Card";
-    }
-
-    if (payment === "upi") {
-      paymentMethod =
-        "UPI";
-    }
-
-    // ==================================================
-    // FINAL PRICE CALCULATION
-    //
-    // Recalculate once before saving
-    // to make sure order data is correct.
-    // ==================================================
-
-    const finalSubtotal =
-      cart.reduce(
-        (sum, item) => {
-          const price =
-            Number(item.price) || 0;
-
-          const quantity =
-            Number(item.quantity) || 1;
-
-          return (
-            sum +
-            price * quantity
-          );
-        },
-        0
-      );
-
-    const finalDiscount =
-      finalSubtotal >= 2000
-        ? Math.round(
-          finalSubtotal * 0.1
-        )
-        : 0;
-
-    const finalDeliveryCharge =
-      delivery === "express"
-        ? 99
-        : finalSubtotal >= 999
-          ? 0
-          : 49;
-
-    const finalTotal =
-      finalSubtotal -
-      finalDiscount +
-      finalDeliveryCharge;
-
-    // ==================================================
-    // ORDER OBJECT
-    // ==================================================
-
-    const order = {
-      // ----------------------------------------------
-      // ORDER ID
-      // ----------------------------------------------
-
-      id: orderId,
-
-      orderId: orderId,
-
-      // ----------------------------------------------
-      // USER
-      // ----------------------------------------------
-
-      userId: user.id,
-
-      userEmail:
-        user.email || "",
-
-      userName:
-        user.name || "",
-
-      // ----------------------------------------------
-      // PRODUCTS
-      // ----------------------------------------------
-
-      items: cart.map(
-        (item) => ({
-          ...item,
-        })
-      ),
-
-      products: cart.map(
-        (item) => ({
-          ...item,
-        })
-      ),
-
-      // ----------------------------------------------
-      // CUSTOMER
-      // ----------------------------------------------
-
+    const createdOrder = await ordersApi.create({
       customer: {
-        ...formData,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        address: formData.address.trim(),
+        city: formData.city.trim(),
+        state: formData.state.trim(),
+        pincode: formData.pincode.trim(),
       },
-
-      // ----------------------------------------------
-      // DELIVERY
-      // ----------------------------------------------
-
-      delivery,
-
-      deliveryMethod:
-        delivery,
-
-      deliveryCharge:
-        finalDeliveryCharge,
-
-      // ----------------------------------------------
-      // PAYMENT
-      // ----------------------------------------------
-
-      payment,
-
-      paymentMethod,
-
-      // ----------------------------------------------
-      // PRICE
-      // ----------------------------------------------
-
-      subtotal:
-        finalSubtotal,
-
-      discount:
-        finalDiscount,
-
-      total:
-        finalTotal,
-
-      // ----------------------------------------------
-      // ORDER STATUS
-      // ----------------------------------------------
-
-      status: "Placed",
-
-      // ----------------------------------------------
-      // DATE
-      // ----------------------------------------------
-
-      createdAt:
-        new Date().toISOString(),
-    };
-
-    // ==================================================
-    // SAVE ORDER
-    // ==================================================
+      delivery: { method: delivery },
+      payment: { method: payment },
+      items: cart.map((item) => ({
+        productId: item.productId || item.id,
+        quantity: Number(item.quantity || 1),
+      })),
+    });
 
     const orders = getOrders();
-    orders.unshift(order);
+    orders.unshift(createdOrder);
     saveOrders(orders);
 
-    // ==================================================
-    // CLEAR CURRENT USER CART ONLY
-    // ==================================================
     saveUserCart([]);
     setCart([]);
-
-    // ==================================================
-    // SUCCESS
-    // ==================================================
 
     toast.success(
       "Order placed successfully! 🎉"
     );
 
-    // ==================================================
-    // GO SUCCESS PAGE
-    // ==================================================
-
     navigate(
-      `/order-success?orderId=${orderId}`,
+      `/order-success?orderId=${createdOrder.orderId}`,
       {
         replace: true,
       }
@@ -700,7 +539,7 @@ const placeOrder = (e) => {
     );
 
     toast.error(
-      "Unable to place order. Please try again."
+      error?.message || "Unable to place order. Please try again."
     );
   } finally {
     setPlacingOrder(false);

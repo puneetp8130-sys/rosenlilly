@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import { getUsers, saveUsers } from "../utils/storage";
+import { authApi } from "../services/api";
+import { setCurrentUser } from "../utils/storage";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -37,7 +38,7 @@ const Register = () => {
   // REGISTER
   // =========================================================
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const name = formData.name.trim();
@@ -79,75 +80,28 @@ const Register = () => {
 
     setLoading(true);
 
-    // ---------------------------------------------------------
-    // GET EXISTING USERS
-    // ---------------------------------------------------------
+    try {
+      const { user } = await authApi.register({
+        name,
+        email,
+        phone,
+        password,
+      });
 
-    const users = getUsers();
+      if (user) {
+        setCurrentUser(user);
+      }
 
-    // ---------------------------------------------------------
-    // CHECK EMAIL
-    // ---------------------------------------------------------
-
-    const emailExists = users.some(
-      (user) => user.email.toLowerCase() === email
-    );
-
-    if (emailExists) {
-      toast.error(
-        "An account with this email already exists"
-      );
-
-      setLoading(false);
-      return;
-    }
-
-    // ---------------------------------------------------------
-    // CHECK PHONE
-    // ---------------------------------------------------------
-
-    const phoneExists = users.some(
-      (user) => user.phone === phone
-    );
-
-    if (phoneExists) {
-      toast.error(
-        "An account with this phone number already exists"
-      );
-
-      setLoading(false);
-      return;
-    }
-
-    // ---------------------------------------------------------
-    // CREATE USER
-    // ---------------------------------------------------------
-
-    const newUser = {
-      id: `user-${Date.now()}`,
-      name,
-      email,
-      phone,
-      password,
-      createdAt: new Date().toISOString(),
-    };
-
-    const updatedUsers = [
-      ...users,
-      newUser,
-    ];
-
-    saveUsers(updatedUsers);
-
-    setTimeout(() => {
       toast.success(
         "Account created successfully! 🌸"
       );
 
+      navigate("/");
+    } catch (error) {
+      toast.error(error?.message || "Failed to create account");
+    } finally {
       setLoading(false);
-
-      navigate("/login");
-    }, 500);
+    }
   };
 
   return (
