@@ -32,7 +32,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Mount API routes
 app.use('/api', apiRoutes);
-app.use("api/v1/users",userRouter)
+app.use("/api/v1/users",userRouter)
 
 // Handle 404 routes
 app.use(notFoundHandler);

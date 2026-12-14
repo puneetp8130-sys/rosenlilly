@@ -2,6 +2,7 @@ import { Router } from 'express'
 import healthRoutes from './health.routes.js';
 import { registerUser, loginUser, logoutUser, refreshAccessToken, changeCurrentPassword, getCurrentUser, updateAccountDetails} from '../controllers/user.controller.js';
 //router.route("/login").post(loginUser)
+import { verifyJWT } from '../middlewares/auth.middleware.js';
 
 //secure routes
 
