@@ -1,148 +1,261 @@
 # Rosenlilly Backend
 
-Express/MongoDB backend for the Rosenlilly flower storefront.
+Express/MongoDB API for the Rosenlilly flower e-commerce application.
 
-> **Status:** Database foundation and health endpoint are present. Authentication/user routes are partial work and currently contain inconsistencies. Do not use them in production until the blockers in `../PROJECT_CONTEXT.md` are fixed and tests pass.
+> **Status:** Customer authentication, catalogue, cart, wishlist, order,
+> and admin API routes are implemented. The latest developer-reported
+> backend automated test run passed 11 tests with 0 failures. Real
+> MongoDB runtime verification, full browser end-to-end testing,
+> payment-provider integration, and production deployment remain
+> separate tasks.
 
 ## Stack
 
-- Node.js (ES modules)
-- Express 4
-- MongoDB + Mongoose
-- dotenv, cors, helmet, morgan
-- bcryptjs, jsonwebtoken, cookie-parser (installed; integration is unfinished)
-
-## Requirements
-
-- Node.js compatible with the project dependencies.
-- npm.
-- MongoDB local or remote instance.
+-   Node.js with ES modules
+-   Express 4
+-   MongoDB and Mongoose
+-   bcryptjs and jsonwebtoken
+-   cookie-parser, cors, helmet, morgan, dotenv
+-   Node.js built-in test runner
 
 ## Structure
 
-```text
+``` text
 server/
 ├── .env.example
 ├── package.json
+├── tests/
+│   ├── auth.test.js
+│   ├── shop.test.js
+│   └── helpers/
 └── src/
     ├── app.js
     ├── server.js
     ├── config/
-    │   ├── env.js
-    │   └── database.js
     ├── controllers/
-    │   └── user.controller.js
     ├── middlewares/
-    │   ├── auth.middleware.js
-    │   ├── errorHandler.js
-    │   ├── multer.middleware.js
-    │   └── notFoundHandler.js
     ├── models/
-    │   ├── User.model.js
-    │   ├── Category.model.js
-    │   ├── Product.model.js
-    │   ├── Cart.model.js
-    │   ├── Wishlist.model.js
-    │   └── Order.model.js
     ├── routes/
-    │   ├── index.js
-    │   ├── health.routes.js
-    │   └── user.route.js
     ├── seeds/
-    │   ├── seed.js
-    │   ├── categories.seed.js
-    │   └── products.seed.js
     └── utils/
-        ├── ApiError.js
-        ├── ApiResponse.js
-        ├── asyncHandler.js
-        └── cloudinary.js
 ```
+
+## Requirements
+
+-   Node.js compatible with the repository's dependencies.
+-   npm.
+-   MongoDB for local runtime and seed operations.
 
 ## Install
 
 From the repository root:
 
-```bash
+``` powershell
 cd server
 npm install
-```
-
-## Environment
-
-Create `.env` from the template:
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-Set a unique, high-entropy `JWT_SECRET` in the local `.env`. Generate it locally. Never commit `.env`, publish its contents, or use the example placeholder as a real secret.
+Edit `server/.env` and provide a unique, high-entropy `JWT_SECRET`.
+Never commit `.env` or paste secret values into documentation, issues,
+or chat.
 
-| Variable | Purpose | Default / requirement |
-| --- | --- | --- |
-| `PORT` | Server port | `5000` |
-| `NODE_ENV` | Runtime mode | `development` |
-| `CLIENT_URL` | CORS frontend origin | `http://localhost:5173` |
-| `MONGODB_URI` | MongoDB connection | `mongodb://127.0.0.1:27017/rosenlilly` |
-| `JWT_SECRET` | JWT signing secret | Required |
-| `JWT_EXPIRES_IN` | JWT expiry | `7d` |
+## Environment variables
 
-## Run
+  ---------------------------------------------------------------------------------------------
+  Variable                     Purpose                 Default / requirement
+  ---------------------------- ----------------------- ----------------------------------------
+  `PORT`                       Server port             `5000`
 
-```bash
+  `NODE_ENV`                   Runtime mode            `development`
+
+  `CLIENT_URL`                 CORS frontend origin    `http://localhost:5173`
+
+  `MONGODB_URI`                MongoDB URI             `mongodb://127.0.0.1:27017/rosenlilly`
+
+  `JWT_SECRET`                 JWT signing secret      Required
+
+  `JWT_EXPIRES_IN`             Access-token lifetime   `7d`
+
+  `REFRESH_TOKEN_SECRET`       Refresh-token signing   Currently falls back to `JWT_SECRET`;
+                               secret                  set a separate secret before production
+
+  `REFRESH_TOKEN_EXPIRES_IN`   Refresh-token lifetime  `30d`
+  ---------------------------------------------------------------------------------------------
+
+The frontend origin must match `CLIENT_URL` when credentialed
+cross-origin requests are used. Production cookies must be configured
+for the real HTTPS deployment topology.
+
+## Commands
+
+``` bash
+npm install
 npm run dev
-```
-
-Production start command:
-
-```bash
 npm start
-```
-
-Seed the database:
-
-```bash
 npm run seed
+npm test
 ```
 
-The seed runner is intended to seed 6 categories and 8 products idempotently.
+-   `npm run dev`: starts the API with nodemon.
+-   `npm start`: starts the API with Node.
+-   `npm run seed`: seeds sample categories and products; use only with
+    the intended database.
+-   `npm test`: runs `node --test tests/*.test.js`.
 
-## Current Endpoint
+## API base paths
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET | `/api/health` | API and MongoDB connection status |
+-   Health: `/api/health`
+-   Versioned API: `/api/v1`
 
-Example response when connected:
+### Health
 
-```json
-{
-  "success": true,
-  "message": "Rosenlilly API is running",
-  "environment": "development",
-  "database": {
-    "status": "connected"
-  }
-}
+  Method   Path            Access
+  -------- --------------- --------
+  GET      `/api/health`   Public
+
+### Authentication and users
+
+Base path: `/api/v1/users`
+
+  Method   Path                 Access
+  -------- -------------------- -------------------------------
+  POST     `/register`          Public, rate-limited
+  POST     `/login`             Public, rate-limited
+  POST     `/logout`            Authenticated
+  POST     `/refresh-token`     Refresh session, rate-limited
+  POST     `/change-password`   Authenticated
+  GET      `/current-user`      Authenticated
+  PATCH    `/update-account`    Authenticated
+
+### Catalogue
+
+  Method   Path                           Access
+  -------- ------------------------------ --------
+  GET      `/api/v1/categories`           Public
+  GET      `/api/v1/categories/:slug`     Public
+  GET      `/api/v1/products`             Public
+  GET      `/api/v1/products/:idOrSlug`   Public
+
+### Cart
+
+Base path: `/api/v1/cart`. All routes require authentication.
+
+  Method   Path
+  -------- ---------------------
+  GET      `/`
+  POST     `/items`
+  PATCH    `/items/:productId`
+  DELETE   `/items/:productId`
+  DELETE   `/`
+
+### Wishlist
+
+Base path: `/api/v1/wishlist`. All routes require authentication.
+
+  Method   Path
+  -------- ----------------------
+  GET      `/`
+  POST     `/:productId`
+  DELETE   `/:productId`
+  POST     `/:productId/toggle`
+
+### Orders
+
+Base path: `/api/v1/orders`. All routes require authentication.
+
+  Method   Path
+  -------- --------------------
+  POST     `/`
+  GET      `/`
+  GET      `/:orderId`
+  POST     `/:orderId/cancel`
+
+### Admin
+
+Base path: `/api/v1/admin`. All routes require authentication and the
+`admin` role.
+
+  Method   Path
+  -------- ---------------------------
+  POST     `/products`
+  PATCH    `/products/:id`
+  DELETE   `/products/:id`
+  POST     `/categories`
+  GET      `/orders`
+  PATCH    `/orders/:orderId/status`
+  GET      `/users`
+
+## Authentication behavior
+
+-   Passwords are hashed server-side.
+-   Protected endpoints use JWT verification middleware.
+-   The auth middleware supports the access-token cookie and Bearer
+    authorization header.
+-   The frontend API client includes credentials and attempts
+    access-token refresh after eligible 401 responses.
+-   Authentication endpoints are rate-limited.
+-   Admin endpoints additionally check the user's role.
+-   API responses must not expose password hashes or refresh-token
+    secrets.
+
+## Order and payment behavior
+
+Order creation calculates pricing on the server and validates/reserves
+stock. Order ownership is enforced, and cancellation restores reserved
+stock where the order is eligible.
+
+A real payment provider and trusted webhook verification are not
+implemented. Do not mark an online payment as paid based only on
+client-submitted data or payment-method selection. Payment completion
+must follow server-side verification with the payment provider.
+
+## Testing
+
+Run from `server/`:
+
+``` bash
+npm test
 ```
 
-## Authentication Routes
+Latest reported output:
 
-`user.route.js` contains draft routes for registration, login, logout, refresh token, password change, current user, and account update. These routes are not documented as supported endpoints yet because current imports, schema field names, token configuration, middleware wiring, and response utility need to be reconciled and tested first.
+``` text
+tests 11
+suites 2
+pass 11
+fail 0
+```
 
-## Verification Checklist
+Coverage includes registration/login/session flows, protected account
+endpoints, catalogue filtering/search/sort, cart and wishlist behavior,
+stock validation, order creation/cancellation/ownership, and admin
+authorization.
 
-1. Confirm MongoDB is running and `.env` is configured.
-2. Run `npm run dev`.
-3. Request `GET http://localhost:5000/api/health`.
-4. Run `npm run seed` against the intended database.
-5. Before using auth routes, resolve the blockers listed in the root `PROJECT_CONTEXT.md`.
-6. Add automated API tests before marking authentication complete.
+The automated test suite should be supplemented with a real MongoDB
+runtime check and a complete browser-based shopper journey.
 
-## Security Notes
+## Local verification checklist
 
-- Never commit `.env` or real secrets.
-- Never store plaintext passwords.
-- Never trust client-submitted role, user ID, stock, price, or order totals.
-- Use server-side validation and authorization for protected operations.
-- Configure CORS and cookie settings for the actual frontend/backend origins.
+1.  Confirm `.env` contains valid local configuration.
+2.  Start MongoDB.
+3.  Run `npm run dev`.
+4.  Check `GET http://localhost:5000/api/health`.
+5.  Run `npm test`.
+6.  Run `npm run seed` only against the intended database.
+7.  Exercise register/login, product browsing, cart, wishlist, order
+    creation, cancellation, and admin permissions through the
+    frontend/API.
+
+## Security checklist
+
+-   Keep `.env` out of version control.
+-   Use distinct high-entropy access and refresh secrets in production.
+-   Use HTTPS and deployment-appropriate secure cookie attributes.
+-   Restrict CORS to the intended frontend origin.
+-   Never store plaintext passwords.
+-   Never trust client-submitted user IDs, roles, prices, discounts,
+    stock, or order totals.
+-   Verify payment provider events server-side before changing payment
+    status.
+-   Add monitoring, backups, and operational recovery before production.

@@ -1,135 +1,194 @@
-# Rosenlilly — Master Task Tracker
+# Rosenlilly --- Master Task Tracker
 
-Keep this tracker aligned with the code. `[x]` means implemented and verified; `[~]` means work exists but is incomplete or not yet verified; `[ ]` means not started.
+Status meanings: - `[x]` Implemented and verified by the currently
+available evidence. - `[~]` Implemented or partially implemented, but
+verification or hardening remains. - `[ ]` Not implemented / not yet
+completed.
 
-## Current Status Snapshot
+## Current status snapshot
 
-- [x] React/Vite storefront foundation.
-- [x] Local prototype shopping journey (catalogue, cart, wishlist, mock checkout/orders).
-- [x] Express server foundation and MongoDB connection layer.
-- [x] Mongoose models and category/product seed system.
-- [x] Health endpoint and centralized 404/error middleware.
-- [x] Backend authentication: repaired, standardized, and verified with automated API tests.
-- [x] Frontend-to-backend integration (auth, catalogue, cart, wishlist, orders, profile).
-- [ ] Production payment, inventory, and deployment of backend.
+-   [x] React/Vite storefront and customer shopping screens.
+-   [x] Express/MongoDB backend foundation and API routing.
+-   [x] Backend authentication and protected routes.
+-   [x] Frontend API client and integration for authentication,
+    catalogue, cart, wishlist, profile, and orders.
+-   [x] Backend catalogue, cart, wishlist, order, and admin APIs.
+-   [x] Backend automated API tests: latest developer run reported 11
+    passed, 0 failed.
+-   \[\~\] Real MongoDB runtime verification and complete browser
+    end-to-end testing.
+-   \[\~\] Frontend lint/build verification for the latest working tree.
+-   [ ] Real payment provider and verified webhook processing.
+-   [ ] Backend production deployment and production operations.
 
-## Frontend — Existing Prototype & Integration
+## Frontend
 
-- [x] Build React/Vite storefront and shared layout.
-- [x] Add static eight-product catalogue (retained as offline fallback).
-- [x] Add catalogue search, sorting, category/occasion/offer filters.
-- [x] Add registration/login/logout and profile flows.
-- [x] Add cart and wishlist.
-- [x] Add checkout, order creation, order history and details.
-- [x] Add route guards for account/order pages.
-- [x] Add shared browser storage helpers and custom events.
-- [x] Migrate catalogue and shopper data to backend APIs (`src/services/api.js`, `src/services/shopActions.js`).
-- [x] Replace local prototype authentication with server-backed authentication.
-- [x] Remove unsafe local password persistence (`users` localStorage collection removed).
+-   [x] React/Vite storefront and shared layouts.
+-   [x] Product catalogue, product details, search,
+    category/occasion/offer filtering, and sorting.
+-   [x] Login, registration, logout, profile, and route guards.
+-   [x] Cart and wishlist customer flows.
+-   [x] Checkout, order creation, order history, and order details
+    screens.
+-   [x] Central API client in `src/services/api.js`.
+-   [x] API integration for auth, catalogue, cart, wishlist, profile,
+    and orders.
+-   [x] Browser-side UI state synchronization helpers.
+-   [ ] Add frontend unit/component tests.
+-   [ ] Add end-to-end shopper journey tests.
+-   [ ] Verify loading, empty, error, and success states across all
+    API-driven screens.
+-   [ ] Complete accessibility and responsive-layout checks.
+-   [ ] Run and record latest `npm run lint` and `npm run build`.
+-   [ ] Review catalogue/search effect dependencies and eliminate
+    redundant API requests where present.
 
-## Backend — Foundation
+## Backend foundation
 
-- [x] Add Express application and server entry point.
-- [x] Add environment configuration loader.
-- [x] Add MongoDB/Mongoose connection.
-- [x] Add User, Category, Product, Cart, Wishlist, and Order models.
-- [x] Add category and product seed scripts.
-- [x] Add `/api/health`.
-- [x] Add centralized 404 and error handling (including ValidationError, CastError, duplicate key).
-- [x] Add request validation and sanitization in controllers.
-- [x] Add automated backend test framework (`node --test`) and API tests.
+-   [x] Express application and server entry point.
+-   [x] Environment configuration loader.
+-   [x] MongoDB/Mongoose connection layer.
+-   [x] User, Category, Product, Cart, Wishlist, and Order models.
+-   [x] Category/product seed scripts.
+-   [x] Health endpoint.
+-   [x] Centralized 404 and error handling.
+-   [x] Request validation and sanitization in API handlers.
+-   [x] API response/error and async-handler utilities.
+-   [x] Backend automated test runner (`node --test`).
 
-## Backend — Authentication
+## Authentication and account APIs
 
-- [x] Add authentication dependencies (`bcryptjs`, `jsonwebtoken`, `cookie-parser`).
-- [x] Add JWT environment variable template and required-secret check.
-- [x] Reconcile User schema fields with controller payloads (`name`, `email`, `phone`, `role`).
-- [x] Reconcile password hashing/comparison methods with controller usage.
-- [x] Standardize token secret and expiry configuration (`config.jwtSecret`, `config.refreshTokenSecret`).
-- [x] Repair authentication middleware cookie/header parsing (`accessToken` + `Bearer` token).
-- [x] Repair controller imports and `ApiResponse` utility.
-- [x] Repair user route middleware imports and app route mounting (`/api/v1/users`).
-- [x] Implement registration with server-side validation and duplicate handling.
-- [x] Implement login with secure cookie/session behavior.
-- [x] Implement logout and token/session invalidation.
-- [x] Implement current-user endpoint.
-- [x] Add protected-route and role checks (`verifyJWT`, `requireRole`).
-- [x] Add authentication rate limiting (`rateLimiter.middleware.js`).
-- [ ] Add password recovery/account verification only after email/OTP infrastructure is configured.
-- [x] Add tests for register, login, logout, invalid credentials, token refresh, and protected endpoints.
-- [x] Verify no password or token leaks in API responses/logs.
+-   [x] bcryptjs password hashing/comparison.
+-   [x] JWT access and refresh token flow.
+-   [x] Registration and login.
+-   [x] Logout and refresh-token endpoint.
+-   [x] Current-user endpoint.
+-   [x] Account update and password change.
+-   [x] JWT middleware for cookie/Bearer authentication.
+-   [x] Admin role middleware.
+-   [x] Authentication rate limiting.
+-   [x] Automated tests for registration, duplicate details, invalid
+    payload, login, protected routes, account update, password change,
+    refresh, and logout.
+-   [ ] Password recovery and account verification after email/OTP
+    infrastructure is configured.
+-   [ ] Configure a distinct mandatory refresh-token secret for
+    production; current env loader falls back to `JWT_SECRET`.
+-   [ ] Review production cookie settings and cross-origin session
+    behavior.
 
-## Catalogue and Shopping APIs
+## Catalogue, cart, and wishlist APIs
 
-- [x] Add product list/detail APIs (`/api/v1/products`, `/api/v1/products/:idOrSlug`).
-- [x] Add category APIs (`/api/v1/categories`, `/api/v1/categories/:slug`).
-- [x] Add server-side search, filtering, sorting, and pagination.
-- [x] Add cart read/create/update/delete APIs (`/api/v1/cart`).
-- [x] Add wishlist APIs (`/api/v1/wishlist`).
-- [x] Enforce authenticated ownership for cart, wishlist, and orders.
-- [x] Validate product availability and quantity on the server.
+-   [x] Product list and detail APIs.
+-   [x] Category list and detail APIs.
+-   [x] Product search/filter/sort/pagination support.
+-   [x] Authenticated cart read/add/update/remove/clear APIs.
+-   [x] Authenticated wishlist read/add/remove/toggle APIs.
+-   [x] Server-side quantity and stock validation.
+-   [x] Ownership protection for shopper data.
+-   [x] Automated tests for catalogue, cart, wishlist, and stock
+    validation.
 
-## Orders, Inventory and Payments
+## Orders, inventory, and payments
 
-- [x] Add server-side order creation and order history (`/api/v1/orders`).
-- [x] Calculate all prices, discounts, delivery charges, and totals on the server.
-- [x] Add atomic inventory reservation, stock validation, and rollback on failure.
-- [x] Define order lifecycle and status history (`statusHistory` on `Order.model.js`).
-- [ ] Integrate a payment provider only after server-side order validation.
-- [ ] Verify payment webhooks and prevent duplicate processing.
-- [x] Add order cancellation with stock restoration (`/api/v1/orders/:orderId/cancel`).
-- [ ] Add delivery-area, date, and slot validation.
+-   [x] Authenticated order creation and order history.
+-   [x] Server-side price and total calculation.
+-   [x] Stock validation/reservation during order creation.
+-   [x] Order ownership enforcement.
+-   [x] Order cancellation and stock restoration.
+-   [x] Order-related automated tests.
+-   [ ] Review payment status transitions; never mark online payment
+    paid without trusted provider verification.
+-   [ ] Integrate a payment provider.
+-   [ ] Implement and verify payment webhooks/idempotency.
+-   [ ] Add delivery-area, date, and slot validation.
+-   [ ] Add refund handling and payment reconciliation.
 
 ## Admin
 
-- [x] Define admin roles and permissions (`role: 'admin'`, `requireRole('admin')`).
-- [x] Add admin-only route protection (`/api/v1/admin/*`).
-- [x] Add product/category management APIs.
-- [x] Add order management and status updates APIs.
-- [x] Add customer listing API (`/api/v1/admin/users`).
-- [ ] Add inventory, coupon, delivery and reporting UI tools.
-- [ ] Add admin audit logs.
+-   [x] Admin role and route protection.
+-   [x] Product create/update/delete APIs.
+-   [x] Category creation API.
+-   [x] Admin order listing and status update APIs.
+-   [x] Admin customer listing API.
+-   [x] Automated test for admin authorization.
+-   [ ] Build and verify admin dashboard UI.
+-   [ ] Add inventory, coupon, delivery, and reporting tools.
+-   [ ] Add admin audit logs and safer destructive-action confirmation.
 
-## Quality and Testing
+## Quality and testing
 
-- [ ] Add frontend unit/component tests.
-- [x] Add backend API integration tests (`server/tests/*.test.js`).
-- [ ] Add end-to-end tests for the shopper journey.
-- [x] Add authorization and ownership tests.
-- [ ] Add accessibility and responsive-layout checks.
-- [x] Add API validation, error, and security tests.
-- [x] Keep `npm run lint` and `npm run build` passing.
+-   [x] Backend API tests for auth and shopping/admin APIs.
+-   [x] Authorization and order ownership tests.
+-   [x] Backend validation/error/security test coverage for tested
+    flows.
+-   [x] Latest reported backend result: 11 tests passed, 0 failed.
+-   [ ] Run backend tests against a real MongoDB test database as a
+    separate integration check.
+-   [ ] Run frontend lint and production build for the current working
+    tree.
+-   [ ] Add frontend component tests.
+-   [ ] Add browser end-to-end tests.
+-   [ ] Perform accessibility and responsive checks.
+-   [ ] Add CI checks for frontend lint/build and backend tests.
 
-## Deployment and Operations
+## Security and production readiness
 
-- [x] Configure GitHub Pages workflow for frontend deployment.
-- [ ] Choose and configure backend hosting.
-- [ ] Configure production MongoDB.
-- [ ] Configure production secrets and CORS.
-- [ ] Configure frontend API base URL (`VITE_API_BASE_URL`).
-- [ ] Add CI checks for lint, build, and tests.
-- [ ] Add staging environment.
-- [ ] Add monitoring, logging, backups, and recovery plan.
-- [ ] Configure custom domain and HTTPS where required.
+-   [ ] Require separate access-token and refresh-token secrets in
+    production.
+-   [ ] Verify cookie `httpOnly`, `secure`, `sameSite`, domain, and path
+    behavior for deployment.
+-   [ ] Verify CORS allowlist and credential behavior against deployed
+    origins.
+-   [ ] Review payment status transitions and webhook trust boundary.
+-   [ ] Review rate limits for auth and sensitive routes.
+-   [ ] Verify secrets are excluded from Git and hosting logs.
+-   [ ] Add monitoring, structured logs, backups, and recovery
+    procedures.
+
+## Deployment and operations
+
+-   [x] GitHub Actions workflow for frontend GitHub Pages deployment.
+-   [ ] Choose and configure backend hosting.
+-   [ ] Configure production MongoDB.
+-   [ ] Configure production environment variables/secrets.
+-   [ ] Configure frontend `VITE_API_BASE_URL`.
+-   [ ] Configure production CORS and cookie settings.
+-   [ ] Add staging environment.
+-   [ ] Add health monitoring, logs, database backups, and recovery
+    plan.
+-   [ ] Configure custom domain and HTTPS if required.
 
 ## Documentation
 
-- [x] Root README covers project overview and setup.
-- [x] Maintain `PROJECT_CONTEXT.md` as technical source of truth.
-- [x] Maintain this task tracker.
-- [x] Backend README documents current backend setup and known limitations.
-- [ ] Document stable API endpoints after implementation.
-- [ ] Document authentication/session architecture after tests pass.
-- [ ] Document admin permissions and order/payment lifecycle.
-- [ ] Document production deployment after backend hosting is configured.
+-   [x] Root README.
+-   [x] Technical architecture/source-of-truth document.
+-   [x] Master task tracker.
+-   [x] Backend setup and endpoint reference.
+-   [ ] Add API request/response examples for all public endpoints.
+-   [ ] Document payment lifecycle after provider integration.
+-   [ ] Document production deployment after backend hosting is
+    selected.
 
-## Definition of Done
+## Recommended next sequence
 
-- [x] Feature is implemented and verified.
-- [x] Relevant automated tests are added and passing.
-- [x] Authorization and ownership checks are enforced where applicable.
-- [x] Loading, empty, error, and success states are handled.
-- [x] `npm run lint` and `npm run build` pass.
-- [x] Backend checks pass where backend code changed.
-- [x] Documentation and this tracker are updated.
-- [x] No secrets or sensitive data are committed.
+1.  Run frontend `npm run lint` and `npm run build` from the repository
+    root.
+2.  Fix any frontend issues and inspect repeated API-fetch behavior.
+3.  Test the backend against a real MongoDB database and manually
+    exercise the full shopper flow.
+4.  Review payment-state logic and refresh-token/cookie production
+    security.
+5.  Build the admin dashboard UI.
+6.  Integrate a payment provider and webhook verification.
+7.  Deploy the backend and configure production operations.
+
+## Definition of done
+
+A feature is complete only when: - \[ \] Implementation is finished. -
+\[ \] Relevant automated tests pass. - \[ \] Authorization and ownership
+checks are enforced. - \[ \] Loading, empty, error, and success states
+are handled. - \[ \] Relevant lint/build checks pass. - \[ \] Manual or
+end-to-end verification is complete where applicable. - \[ \]
+Documentation and this tracker are updated. - \[ \] No secrets or
+sensitive data are committed.
